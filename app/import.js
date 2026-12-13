@@ -432,7 +432,7 @@ async function parseResourceFile(file){
 }
 /* Deterministic fallback for a resource/manning list PDF, no AI needed: a name
    followed by a small integer headcount at the end of the line ("Cementing Crew
-   ... 6", "ABS Surveyor: 1"). Common enough in manning documents to be a safe
+   ... 6", "Inspector: 1"). Common enough in manning documents to be a safe
    default rather than a guess at one specific document's layout; anything that
    doesn't match this shape falls through to AI-interpret instead. */
 function parseManningTextHeuristic(text){
@@ -600,7 +600,7 @@ function parseWbsTable(text){
   const leaves=rows.filter(r=>!isParent(r.wbs));
   leaves.forEach(r=>{
     // Prefer the shallowest ancestor whose own name reads like a phase header (common in these exports —
-    // e.g. WBS 3.2 "PHASE A: FPSO Preparations…" nested under the broader WBS 3 "PROJECT ENGINEERING")
+    // e.g. WBS 3.2 "PHASE A: Preparations…" nested under the broader WBS 3 "PROJECT ENGINEERING")
     // over the bare top-level WBS ancestor, which is often too coarse to be a useful grouping.
     const segs=r.wbs.split('.'); let groupName=null, phaseDepth=0;
     for(let i=1;i<=segs.length && !groupName;i++){
