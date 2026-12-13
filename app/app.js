@@ -522,9 +522,9 @@ function exportCSV(){
 }
 /* Formatted Excel export. Tabs: Instructions, Tasks, Resources, Tracking lanes, Transfers.
    The Tasks / Resources / lane tabs use the same headers Import already maps, so the file round-trips. */
-function buildWorkbook(){
+function buildWorkbook(template){
   if(typeof XLSX==='undefined') throw new Error('xlsx-lib');
-  const proj=project(), wb=XLSX.utils.book_new();
+  const proj=template?{name:'(blank template)',tasks:[],transfers:[],series:{}}:project(), wb=XLSX.utils.book_new();
   const HEAD={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1F6F6B'}},alignment:{vertical:'center',wrapText:true},border:{bottom:{style:'thin',color:{rgb:'999999'}}}};
   const dayDate=d=>d+25569; // Excel serial number (timezone-proof); formatted as a date via the column's number format below
   function sheet(rows,{widths,dateCols=[],numCols=[],freeze=true,headerRow=0}={}){
@@ -543,14 +543,14 @@ function buildWorkbook(){
   }
   // 1. Instructions
   const I=[
-    ['WorkFlow export - how to use this workbook'],
-    ['Project: '+proj.name+'   |   Exported: '+iso(TODAY)],
+    [template?'WorkFlow blank template - how to fill it in':'WorkFlow export - how to use this workbook'],
+    [template?'Fill in the Tasks tab (the Example tab shows how), then import it: WorkFlow > Import > Excel / CSV.':'Project: '+proj.name+'   |   Exported: '+iso(TODAY)],
     [''],
     ['TABS'],
-    ['Tasks','One row per task or milestone. Edit, add or delete rows, then re-import this file (Import > Excel / CSV).'],
+    ['Tasks',template?'One row per task or milestone. Type over the empty rows; delete nothing in the header row.':'One row per task or milestone. Edit, add or delete rows, then re-import this file (Import > Excel / CSV).'],
     ['Resources','Your resource roster: capacity (max people at once) and shift.'],
     ['Tracking lanes','Daily values for tracking lanes (people on board, beds, hours, spend...). A "<name> limit" column is optional and may change from day to day. Limits only warn, never block.'],
-    ['Transfers','Personnel transfers (read-only reference; add or change them in the app).'],
+    template?['Example','A filled-in sample of the Tasks tab. It is ignored by Import - copy its style, not its rows.']:['Transfers','Personnel transfers (read-only reference; add or change them in the app).'],
     [''],
     ['MINIMUM INPUTS FOR THE GANTT (Tasks tab)'],
     ['Required','Name  +  any 2 of: Start, End (finish), Duration(d). The third is worked out for you.'],
@@ -564,7 +564,7 @@ function buildWorkbook(){
     ['Depends on','Names (or IDs) of predecessor tasks separated by ";". Finish-to-start only.'],
     [''],
     ['IMPORTING BACK'],
-    ['1','Open WorkFlow > Import > Excel / CSV and choose this file.'],
+    ['1','Open WorkFlow > Import > Excel / CSV and choose this file. The Tasks tab is picked automatically.'],
     ['2','Check the column mapping and the review list, then confirm. Your mapping is remembered for files with the same headers.'],
     ['3','For the full backup (all projects, shifts, caps, lanes) use Export > Full workspace (.json) instead.'],
     [''],
@@ -578,7 +578,7 @@ function buildWorkbook(){
   XLSX.utils.book_append_sheet(wb,wsI,'Instructions');
   // 2. Tasks
   const T=[['ID','Phase','Name','Type','Start','End','Duration(d)','Status','%','Resources','Depends on','Notes']];
-  leafTasks(proj).forEach(t=>{
+  (template?[]:leafTasks(proj)).forEach(t=>{
     const phase=PHASES.find(p=>p.id===t.phase);
     T.push([t.id, phase?phase.name:t.phase, t.name, t.milestone?'Milestone':'Task', dayDate(t.start), dayDate(t.milestone?t.start:t.end-1),
       t.milestone?0:t.end-t.start, t.milestone?'':statusLabel(t.status), t.milestone?'':t.pct,
@@ -588,11 +588,12 @@ function buildWorkbook(){
   XLSX.utils.book_append_sheet(wb,sheet(T,{widths:[10,18,34,10,12,12,12,16,6,28,30,40],dateCols:[4,5],numCols:[6,8]}),'Tasks');
   // 3. Resources
   const R=[['Resource','Capacity','Shift']];
-  Object.values(RES).forEach(r=>R.push([r.name,r.cap,r.shift||'']));
+  if(!template) Object.values(RES).forEach(r=>R.push([r.name,r.cap,r.shift||'']));
   XLSX.utils.book_append_sheet(wb,sheet(R,{widths:[28,10,18],numCols:[1]}),'Resources');
   // 4. Tracking lanes: Date, then a value (+ limit) column per lane
-  const lanes=LANES.filter(l=>Object.keys(laneValues(proj,l)).length);
-  if(lanes.length){
+  const lanes=template?[]:LANES.filter(l=>Object.keys(laneValues(proj,l)).length);
+  if(template) XLSX.utils.book_append_sheet(wb,sheet([['Date','POB (people)','POB limit']],{widths:[12,16,16],dateCols:[0],numCols:[1,2]}),'Tracking lanes');
+  else if(lanes.length){
     const days=[...new Set(lanes.flatMap(l=>Object.keys(laneValues(proj,l)).map(Number)))].sort((a,b)=>a-b);
     const head=['Date'], numCols=[];
     lanes.forEach(l=>{ numCols.push(head.length); head.push(l.name+(l.unit?' ('+l.unit+')':'')); numCols.push(head.length); head.push(l.name+' limit'); });
@@ -600,11 +601,29 @@ function buildWorkbook(){
     days.forEach(d=>{ const row=[dayDate(d)]; lanes.forEach(l=>{ const v=laneValues(proj,l)[d], lim=laneLimitAt(l,d); row.push(v==null?'':v, v==null||lim==null?'':lim); }); L.push(row); });
     XLSX.utils.book_append_sheet(wb,sheet(L,{widths:[12].concat(head.slice(1).map(()=>16)),dateCols:[0],numCols}),'Tracking lanes');
   }
+  if(template){ // worked example - its own tab so Import never picks it up as your data
+    const d=D('2027-03-01'), E=[['ID','Phase','Name','Type','Start','End','Duration(d)','Status','%','Resources','Depends on','Notes'],
+      ['1','Prep','Mobilize crew','Task',d+25569,d+27+25569,3,'Upcoming',0,'Crew x10','','Any 2 of Start / End / Duration is enough'],
+      ['2','Prep','Equipment arrives','Milestone',d+3+25569,d+3+25569,0,'','','','Mobilize crew','Milestone = Duration 0'],
+      ['3','Main','Install spool','Task',d+4+25569,'',5,'Upcoming',0,'Welder x2; Rigger x1','Equipment arrives','End worked out from Start + Duration'],
+      ['4','Main','Pressure test','Task','',d+12+25569,2,'Upcoming',0,'','Install spool','Start worked out from End - Duration']];
+    E[1][4]=d+25569; E[1][5]=d+2+25569; E[3][5]=''; 
+    XLSX.utils.book_append_sheet(wb,sheet(E,{widths:[6,10,22,11,12,12,12,12,6,24,22,44],dateCols:[4,5],numCols:[6,8]}),'Example');
+    return wb;
+  }
   // 5. Transfers
   const X=[['Date','Mode','Label','People']];
   (proj.transfers||[]).slice().sort((a,b)=>a.day-b.day).forEach(x=>X.push([dayDate(x.day),x.mode==='heli'?'Helicopter':'Vessel',x.label||'',(x.manifest||[]).length]));
   XLSX.utils.book_append_sheet(wb,sheet(X,{widths:[12,12,30,8],dateCols:[0],numCols:[3]}),'Transfers');
   return wb;
+}
+async function doDownloadTemplate(){
+  try{
+    const data=XLSX.write(buildWorkbook(true),{bookType:'xlsx',type:'array',cellStyles:true});
+    const url=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const a=document.createElement('a'); a.href=url; a.download='workflow-template.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000); showToast('✓ Downloaded workflow-template.xlsx');
+  }catch(e){ showToast(e&&e.message==='xlsx-lib'||typeof XLSX==='undefined'?'Excel writer failed to load - check your connection and reload.':'✗ Template download failed.'); }
 }
 async function doExportXlsx(){
   try{
@@ -2503,6 +2522,7 @@ byId('exportModalClose').onclick=()=>byId('exportModalScrim').classList.remove('
 byId('exportModalClose2').onclick=()=>byId('exportModalScrim').classList.remove('open');
 byId('exportModalScrim').onclick=(e)=>{ if(e.target.id==='exportModalScrim') byId('exportModalScrim').classList.remove('open'); };
 byId('expJson').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); doExportJSON(); };
+byId('expTemplate').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); doDownloadTemplate(); };
 byId('expXlsx').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); doExportXlsx(); };
 byId('expCsv').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); doExportCSV(); };
 byId('expPrint').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); window.print(); };
