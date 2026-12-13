@@ -1,6 +1,6 @@
 # WORKFLOW - LIVING PROJECT STATE
-**Version:** 0.10
-**Last Updated:** 2026-12-11
+**Version:** 0.11
+**Last Updated:** 2026-12-13
 **Auto-Update:** Every session close
 
 ---
@@ -39,7 +39,23 @@ Direction (agreed with user): replace the Claude artifact with a **standalone, p
 - **Verified so far:** user ran it via `python -m http.server 8765` in `app/`; renders. Not yet confirmed: persistence across refresh, JSON export/import round-trip, artifact-backup import.
 - **Open:** (1) Excel import said "could not find Name and Start Date column" on user's real file - need its header row + 2-3 rows (LL-006: don't guess). (2) The "resource list" file was a POB-by-effective-date table, not a roster - decide whether to build a POB-by-date import. (3) Confirm Cloudflare account setup (user does it; never ask for tokens in chat). (4) A local http.server on :8765 may still be running. (5) H: drive now has ~12G free (LL-016 resolved).
 - **Import redesign — WIRED INTO `app/` 2026-12-12 (code + jsdom tests only; NOT yet clicked through in a real browser):** `app/mapper.js` is the single engine (header-row finder, header+value column mapping, source classifier, readiness, working-vs-calendar durations, MS Project/P6 link syntax); `app/import-map.js` = Excel/CSV flow + mapping panel; `import.js` commit now writes dependencies (plain FS between imported leaves; group/skipped/cyclic targets dropped + counted), milestones, % -> status, groups from outline level (one level only), and the resource-file reader rejects tracking tables instead of reading them as a roster. Old `buildStagedFromExcelRows`/`findCol` path is dead code (left in import.js). `design/` = mockup + 12 invented fixtures + tests (`test-mapper.js`, `e2e-importer.cjs`, `e2e-xlsx.cjs` need jsdom/xlsx via NODE_PATH). Rules: Gantt = task name + any 2 of {Start, Finish, Duration}; 1 date -> flagged 1-day bars; Duration+Preds+project start -> sequenced; nothing -> optional "unscheduled" placeholder import. Mapping is remembered per header layout (localStorage `workflow_map:`).
-- **Decision B (2026-12-12): constraints are generic "tracking lanes" (name, unit, limit that may vary), soft warnings only; Offshore = first preset (POB + Transfers + shifts + phases); no theme picker until a 2nd project type exists.** **Built (2026-12-13, jsdom-tested, not click-tested in a browser):** extra lanes live in global `LANES` (`{id,name,unit,limit,steps:[{from,limit}],hidden}`; limit can change over time via `steps`), per-day values in `proj.series[laneId]={dayNum:value}`; persisted in config/main + project docs, in undo snapshots and JSON export/import. Rendered as frozen Gantt rows, Resources-tab rows, the warning banner, and a 'Tracking lanes' manager card (rename/unit/limit/show/delete). Tracking files import via the mapping panel (pick lane or new, value column, limit none/fixed/column) - `applyLanePoints` in app.js. Built-in POB lane is unchanged (still Transfers/resources + `POB_CAP`, fixed limit). Test: `design/e2e-lanes.cjs`. **DEPLOYED 2026-12-13:** Cloudflare Pages project `workflow-app` (account samo5erse@gmail.com) at https://workflow-app-ov3.pages.dev - deploy with `npx wrangler pages deploy app --project-name workflow-app --branch main` (wrangler 4.170 needed `--force` only to CREATE the project; never needed again). Demo data replaced with an invented sample before going public; `app/_headers` sets nosniff/no-frame/no-referrer. Public site: keep real project data out of `app/`. Still loads SheetJS-style/pdf.js/Google Fonts from CDNs. 2026-12-13 follow-up: manual lane entry (date range + value, limit-change-from-date, + New lane) in the lane card; lane data now extends the timeline range; formatted Excel export (Instructions/Tasks/Resources/Tracking lanes/Transfers tabs, via xlsx-js-style CDN which replaced SheetJS 0.18.5 - same XLSX global; milestones export Duration 0 so they round-trip); active tab restyled as a filled tab. Tests: design/e2e-export.cjs, e2e-manual.cjs. Known limits: no Offshore 'preset' button (the built-in POB/Transfers/shifts ARE the offshore preset). Next steps: (1) user click-through of the new import in a browser; (2) done - tracking lanes (see above); (3) Excel template download; (4) smarter handling of links to/from WBS groups (currently dropped); (5) Cloudflare Pages deploy + chat Worker. Still need user's real Excel header row to confirm their failed file.
+- **Decision B (2026-12-12): constraints are generic "tracking lanes"** (name, unit, limit that may vary over time), soft warnings only, never blocks. Offshore = first preset (the built-in POB + Transfers + shifts + phases ARE it; no preset button). No theme picker until a 2nd project type exists.
+- **Tracking lanes - BUILT 2026-12-13** (jsdom-tested): global `LANES` (`{id,name,unit,limit,steps:[{from,limit}],hidden}`), per-day values in `proj.series[laneId]={dayNum:value}`; saved in config/main + project docs, undo snapshots, JSON export/import. Shown as frozen Gantt rows, Resources rows, the warning banner and a 'Tracking lanes' card (rename/unit/limit/show/delete, **manual entry**: date range + value, limit-change-from-date, + New lane). Tracking files import via the mapping panel (`applyLanePoints`). Built-in POB lane unchanged (fixed `POB_CAP`). Lane data extends the timeline range.
+- **Excel export - BUILT 2026-12-13:** formatted .xlsx (Instructions / Tasks / Resources / Tracking lanes / Transfers); uses the `xlsx-js-style` CDN build (replaced SheetJS 0.18.5; same `XLSX` global). Milestones export Duration 0 so they round-trip. Active tab restyled as a filled tab.
+- **DEPLOYED 2026-12-13:** Cloudflare Pages project `workflow-app` (account samo5erse@gmail.com) at https://workflow-app-ov3.pages.dev. Redeploy: `npx wrangler pages deploy app --project-name workflow-app --branch main` (`--force` was only needed to create the project; wrangler 4.170 otherwise delegates Pages to Workers). Demo data is an invented sample (real names removed before going public); `app/_headers` sets nosniff / no-frame / no-referrer. **Rule: no real project data in `app/`.** Still loads xlsx-js-style, pdf.js and Google Fonts from CDNs. Git: 4 local commits (332088d, c11d014, 1a54dc5, b01ae84) NOT pushed - user pushes.
+- **Tests (design/, need jsdom + xlsx-js-style via NODE_PATH):** e2e-importer, e2e-xlsx, e2e-lanes, e2e-manual, e2e-export (round trip in 3 timezones), e2e-demo, test-mapper. All pass; none replace a real-browser check.
+- **Known limits:** link type/lag simplified to plain finish-to-start; links to/from WBS groups dropped; tracking-lane limit steps are not editable except via "change limit from date"; built-in POB limit is one fixed number; working-day calendar Mon-Fri, no holidays; `.xls`, PDF and paste import paths not re-tested after the importer rewrite; "sample" AI-interpret is a null stub until the Worker exists.
+- **NEXT STEPS (in order):**
+  1. **User click-through on the live site** (https://workflow-app-ov3.pages.dev): Import (own Excel/CSV), Export .xlsx opened in real Excel, a tracking lane, Load demo data, refresh-persistence, JSON export/import round trip, import of the old artifact's JSON backup, light/dark active-tab look.
+  2. **User supplies the header row + 2-3 anonymised rows of the Excel file that failed** (LL-006: don't guess) to confirm the engine handles it.
+  3. **User pushes git** (`git pull --no-rebase`, then `git push`).
+  4. Fix whatever step 1 turns up (layout/styling was never seen in a real browser).
+  5. Downloadable blank WorkFlow Excel template (Tasks / Resources / lanes).
+  6. Smarter links to/from WBS groups (remap to children instead of dropping).
+  7. Self-host the CDN dependencies (xlsx-js-style, pdf.js, fonts) - decide; removes third-party requests and a CSP blocker.
+  8. Chat/feedback assistant: stateless Cloudflare Worker (API key held there, Turnstile, per-IP rate limit, daily spend cap, no message logging, UI discloses text goes to the AI provider, feedback capture opt-in).
+  9. Opus security review of the public app + Worker (handoff phase 3).
+  10. Housekeeping: supersede the stale Netlify/Supabase/Electron/stakeholder-hosting sections below, update `PROJECT_SPEC.md` s4 and `CLAUDE.md` from Netlify to Cloudflare, confirm `mockup/` matches v46 (its README says v35), optional: delete dead `buildStagedFromExcelRows`/`findCol` in import.js.
 - Rules from handoff: free first; one step at a time; don't touch the samocapture link; user runs git (`git pull --no-rebase` before push).
 
 ---
@@ -102,6 +118,8 @@ Near-term goal: internal use, side project, not monetized — each coworker uses
 
 ## External Stakeholder Review — Hosting & Access (decided 2026-10-12, not yet built)
 
+> **SUPERSEDED 2026-12-13** by the standalone public Cloudflare Pages app (see STANDALONE PORT above). Kept for history; do not act on it without re-deciding.
+
 Second audience, distinct from "Sharing with Coworkers" above: external project stakeholders (contractors/reps across 2-3 companies, NDA-authorized) reviewing the **real** schedule, view/comment only — not internal coworkers test-driving the app with demo data.
 
 **Decided:** deploy `mockup/` to Netlify under a **new, separate account** — independent of SAL Operations' Netlify, the company Google Workspace, and any future production deployment (different codebase). Rationale: still the user's own side project, not company-adopted; keeping it separate avoids IT sign-off and keeps ownership unambiguous. Netlify free-tier limits pool per *account*, not per site, so this must be a real separate account to get its own allotment. Google Drive ruled out (doesn't execute HTML/JS — would just force-download or show source). Google Apps Script Web App considered and declined (reintroduces a pattern WorkFlow's spec already moved away from, plus likely CSP conflicts with the app's CDN scripts). Page content can be fully SAL Consulting-branded; the hosting domain/chrome cannot be (a claude.ai link always shows as claude.ai) — a real custom domain needs this actual separate deployment.
@@ -111,6 +129,8 @@ Second audience, distinct from "Sharing with Coworkers" above: external project 
 ---
 
 ## Open Decision: Distribution & Backend Architecture
+
+> **SUPERSEDED 2026-12-13** by the standalone public Cloudflare Pages app (see STANDALONE PORT above). Kept for history; do not act on it without re-deciding.
 
 **Not yet committed — resolve before any real build work starts.**
 
@@ -147,7 +167,7 @@ Came from user feedback during mockup iteration, not `PROJECT_SPEC.md`'s origina
 
 ---
 
-## Next Steps
+## Next Steps (OLD - pre-standalone; the live list is in STANDALONE PORT above)
 
 1. Clear H: drive space (blocking, see LL-016) — then set up the new Netlify account and deploy `mockup/` for stakeholder review.
 2. User verifies v46 in a real browser (see "Immediate next actions" above for the specific things to check).
