@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkFlow - Import flow mockup</title>
+<style>
+:root{--bg:#0D1517;--surface:#142024;--s2:#1C2A2E;--s3:#243539;--line:#26383C;--line2:#354B4F;--text:#E4EEEE;--muted:#8FA6A8;--accent:#3FC2CC;--ink:#06282B;--ok:#4CC38A;--warn:#E8B34A;--bad:#E5675B;--info:#7FA8E8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "IBM Plex Sans",system-ui,Segoe UI,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:0 0 10px;letter-spacing:.02em}
+.sub{color:var(--muted);margin:0 0 20px}
+.banner{background:var(--s2);border:1px dashed var(--line2);border-radius:8px;padding:8px 12px;color:var(--muted);font-size:12.5px;margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:600;border:1px solid}
+.t-ok{color:var(--ok);border-color:#2c6b52;background:#12302a}.t-warn{color:var(--warn);border-color:#6d5520;background:#302810}
+.t-bad{color:var(--bad);border-color:#74342e;background:#301a18}.t-info{color:var(--info);border-color:#2f4a78;background:#16233a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{background:var(--s2);border:1px solid var(--line2);color:var(--text);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--accent)} .chip.on{background:var(--accent);color:var(--ink);border-color:var(--accent);font-weight:600}
+.btn{background:var(--accent);color:var(--ink);border:0;border-radius:6px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.sec{background:var(--s2);color:var(--text);border:1px solid var(--line2)} .btn[disabled]{opacity:.4;cursor:not-allowed}
+select,input[type=date]{background:var(--s2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 6px;font:inherit;font-size:12.5px}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;font-size:12px;cursor:pointer;margin-right:10px;padding:6px 12px;border-radius:6px;border:1px solid var(--line2);background:var(--s2);color:var(--accent)}
+.steps{display:flex;gap:6px;margin:0 0 16px;flex-wrap:wrap}
+.step{flex:1;min-width:150px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12.5px;color:var(--muted)}
+.step b{display:block;color:var(--text);font-size:13px}
+.step.ok{border-color:#2c6b52}.step.warn{border-color:#6d5520}.step.bad{border-color:#74342e}
+.verdict{border-radius:8px;padding:12px 14px;margin:10px 0;border:1px solid;font-weight:500}
+.v-ready{background:#12302a;border-color:#2c6b52}.v-partial{background:#302810;border-color:#6d5520}.v-blocked{background:#301a18;border-color:#74342e}
+.inchips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.inchip{padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--s2);font-size:13px}
+.inchip.on{border-color:var(--ok);background:#12302a}.inchip.off{opacity:.55;border-style:dashed}
+.derived{color:var(--accent);font-style:italic}
+.muted{color:var(--muted)} small,.small{font-size:12px}
+.opt li{margin:3px 0;list-style:none} ul{padding-left:0;margin:6px 0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px}
+.issue-warn{color:var(--warn)}.issue-info{color:var(--info)}
+.scroll{overflow-x:auto}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--ink);padding:10px 18px;border-radius:8px;font-weight:600;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Import flow — mockup</h1>
+<p class="sub">Interactive prototype of the new upload → map → check → review flow. The recognition and mapping logic is the real engine (<span class="mono">mapper.js</span>); the sample files are invented. Nothing is saved or imported.</p>
+<div class="banner"><b>Design decision:</b> constraints are generic <i>tracking lanes</i> (name · unit · limit). <b>Offshore</b> is the first preset — it will ship with a POB lane, Personnel Transfers and shift patterns; other project types get their own presets later. Mockup only. Pick a simulated file below (or upload your own CSV) and try changing a column's mapping to watch the readiness verdict change.</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>1 · What you can bring</h2>
+    <table>
+      <tr><th>Source</th><th>How it's handled</th></tr>
+      <tr><td>WorkFlow backup <span class="muted">.json</span></td><td><span class="tag t-ok">exact</span> no mapping needed</td></tr>
+      <tr><td>WorkFlow Excel template <span class="muted">.xlsx</span><br><small class="muted">sheets: Tasks · Resources · POB</small></td><td><span class="tag t-ok">exact</span> downloadable template</td></tr>
+      <tr><td>MS Project export <span class="muted">xlsx/csv</span></td><td><span class="tag t-ok">auto-detected</span> working-day durations, row-number predecessors</td></tr>
+      <tr><td>Primavera P6 export <span class="muted">xlsx/csv</span></td><td><span class="tag t-ok">auto-detected</span> <span class="mono">A10FS+2d</span> links</td></tr>
+      <tr><td>Date + number table <span class="muted">(headcount, beds, hours…)</span></td><td><span class="tag t-ok">auto-detected</span> offered as a <b>tracking lane</b> you name and give a unit/limit</td></tr>
+      <tr><td>Any other spreadsheet / CSV</td><td><span class="tag t-info">mapping screen</span> header row found for you; you confirm columns</td></tr>
+      <tr><td>PDF table (WBS · Duration · Start · Finish)</td><td><span class="tag t-ok">auto</span> existing parser</td></tr>
+      <tr><td>Pasted text</td><td><span class="tag t-info">best effort</span> AI-assist later via chat</td></tr>
+      <tr><td>Picture of a Gantt (PDF/image of bars)</td><td><span class="tag t-bad">not supported</span> export to Excel from the source tool</td></tr>
+      <tr><td>Native <span class="muted">.mpp / .xer</span></td><td><span class="tag t-bad">not supported</span> save as Excel/CSV first</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>2 · What's the minimum?</h2>
+    <table>
+      <tr><th>Output</th><th>Needs</th></tr>
+      <tr><td><b>Gantt</b></td><td><b>Task name</b> <b>+ any 2 of 3:</b> Start · Finish · Duration<br>
+        <small class="muted">The third is calculated. Fallbacks: one date → 1-day bars (flagged) · Duration + Predecessors + a project start date → sequenced · names only → unscheduled list</small></td></tr>
+      <tr><td>Dependency arrows,<br>critical path</td><td><span class="tag t-info">optional</span> Predecessors</td></tr>
+      <tr><td>Resources tab</td><td><span class="tag t-info">optional</span> names come free from a Resource column; a roster adds capacity &amp; shift (else assumed 1, day)</td></tr>
+      <tr><td>Tracking lanes<br><small class="muted">POB, beds, crane hours, spend…</small></td><td><span class="tag t-info">optional</span> a date + a number table; the limit is optional (one fixed number, or a column that can change over time). Over-limit days give soft warnings, never blocks.</td></tr>
+      <tr><td>Progress / status</td><td><span class="tag t-info">optional</span> % complete or Status</td></tr>
+      <tr><td>WBS groups, phases</td><td><span class="tag t-info">optional</span> outline level / ID, Phase</td></tr>
+    </table>
+    <p class="small muted">Durations: auto-detected as working days (Mon–Fri) or calendar days when a file has all three timing columns; override below.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3 · Try it</h2>
+  <div class="chips" id="fixtureChips"></div>
+  <div class="small muted" id="fixtureNote"></div>
+  <p style="margin:10px 0 0"><label class="small muted">Or upload your own CSV: <input type="file" id="upl" accept=".csv,.txt"></label> <span class="small muted">(the real app will also read .xlsx)</span></p>
+</div>
+
+<div id="flow"></div>
+<div class="toast" id="toast"></div>
+</div>
+<script src="../app/mapper.js"></script>
+<script src="fixtures.js"></script>
+<script>
+const M=window.Mapper, $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S=null; // state
+
+function load(text,label){
+  const a=M.analyse(text);
+  S={a,label,series:(a.kind.type==='series'?M.seriesDefaults(a.table):null),colField:{},forceTasks:false,working:'auto',order:'auto',projectStart:'2027-06-01',unscheduledOk:false,rosterAdded:false,remember:true};
+  Object.entries(a.mapping).forEach(([f,ci])=>S.colField[ci]=f);
+  render();
+}
+function currentMapping(){ const m={}; Object.entries(S.colField).forEach(([ci,f])=>{ if(f&&f!=='extra') m[f]=+ci; }); return m; }
+const fmt=n=>n==null?'—':M.isoOf(n);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display='none',3200); }
+
+function render(){
+  if(!S){ $('flow').innerHTML=''; return; }
+  const {a}=S, kind=a.kind.type, nonTask=(kind==='series'||kind==='roster')&&!S.forceTasks;
+  let html='';
+  const mapping=currentMapping();
+  const rd=M.readiness(mapping);
+  const opts={working:S.working==='auto'?null:S.working==='working', projectStart:rd.needsProjectStart?parseISO(S.projectStart):null};
+  const built=nonTask?null:M.build(a.table,mapping,opts);
+  const gStatus=nonTask?'warn':rd.gantt==='ready'?'ok':rd.gantt==='partial'?'warn':'bad';
+  html+=`<div class="steps">
+    <div class="step ok"><b>Source</b>${esc(a.kind.label)}</div>
+    <div class="step ${nonTask?'warn':rd.name?'ok':'bad'}"><b>Map columns</b>${nonTask?'not a task list':Object.keys(mapping).length+' of '+a.table.headers.length+' columns used'}</div>
+    <div class="step ${gStatus}"><b>Check</b>${nonTask?'routed elsewhere':{ready:'Gantt can be produced',partial:'Partial Gantt',blocked:'Gantt blocked'}[rd.gantt]}</div>
+    <div class="step ${gStatus}"><b>Review</b>${nonTask?'—':built.tasks.length+' tasks'}</div></div>`;
+
+  // --- Card A: source recognition
+  html+=`<div class="card"><h2>A · Source recognised</h2>
+    <div><span class="tag t-info">${esc(a.kind.label)}</span> &nbsp;<b>${esc(S.label)}</b></div>
+    <div class="small muted" style="margin-top:6px">Header row found on row <b>${a.table.headerRow}</b>${a.table.skippedAbove?` (skipped ${a.table.skippedAbove} title/blank row${a.table.skippedAbove>1?'s':''} above it)`:''} · ${a.table.rows.length} data rows · ${a.table.headers.filter(Boolean).length} columns</div>`;
+  if(nonTask){
+    if(kind==='series'){ const sr=S.series, cols=M.seriesColumns(a.table), res=M.buildSeries(a.table,sr), mx=Math.max(1,...res.points.map(x=>Math.max(x.value,x.cap||0)));
+      const PRE=[['POB','people'],['Beds','beds'],['Crane hours','hrs'],['Spend','$']];
+      html+=`<div class="verdict v-partial"><b>This isn't a task list — it's tracking data by date.</b> It can become a <b>tracking lane</b> shown alongside the Gantt. (This is the kind of file that was wrongly read as a resource roster.)</div>
+      <div class="grid2" style="margin-top:10px">
+       <div>
+        <div class="small muted">Preset</div>
+        <div class="chips">${PRE.map(x=>`<button class="chip ${sr.name===x[0]?'on':''}" onclick="S.series.name='${x[0]}';S.series.unit='${x[1]}';render()">${x[0]}${x[0]==='POB'?' <small>(offshore)</small>':''}</button>`).join('')}</div>
+        <table>
+         <tr><td class="small muted">Lane name</td><td><input type="text" value="${esc(sr.name)}" onchange="S.series.name=this.value;render()" style="background:var(--s2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;width:150px"></td></tr>
+         <tr><td class="small muted">Unit</td><td><input type="text" value="${esc(sr.unit)}" onchange="S.series.unit=this.value;render()" style="background:var(--s2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;width:110px"></td></tr>
+         <tr><td class="small muted">Value column</td><td><select onchange="S.series.valueCol=+this.value;render()">${cols.map(c=>`<option value="${c.ci}"${c.ci===sr.valueCol?' selected':''}>${esc(c.header)}</option>`).join('')}</select></td></tr>
+         <tr><td class="small muted">Limit</td><td>
+           <select onchange="S.series.limitMode=this.value;render()"><option value="none"${sr.limitMode==='none'?' selected':''}>No limit</option><option value="fixed"${sr.limitMode==='fixed'?' selected':''}>One fixed number</option><option value="column"${sr.limitMode==='column'?' selected':''}>From a column (can change over time)</option></select>
+           ${sr.limitMode==='fixed'?`<input type="number" value="${esc(sr.limit)}" placeholder="e.g. 60" onchange="S.series.limit=this.value;render()" style="background:var(--s2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;width:80px">`:''}
+           ${sr.limitMode==='column'?`<select onchange="S.series.capCol=+this.value;render()">${cols.filter(c=>c.ci!==sr.valueCol).map(c=>`<option value="${c.ci}"${c.ci===sr.capCol?' selected':''}>${esc(c.header)}</option>`).join('')}</select>`:''}
+         </td></tr>
+        </table>
+       </div>
+       <div>
+        <div class="small muted">Preview — <b>${esc(sr.name||'lane')}</b>${sr.unit?' ('+esc(sr.unit)+')':''}</div>
+        <div class="scroll"><table><tr><th>Date</th><th>Value</th><th>Limit</th><th></th></tr>${res.points.slice(0,10).map(x=>`<tr><td class="mono">${fmt(x.day)}</td><td>${x.value}</td><td>${x.cap==null?'—':x.cap}</td><td style="width:42%"><div style="height:8px;border-radius:4px;background:${x.over?'var(--bad)':'var(--accent)'};width:${Math.round(100*x.value/mx)}%"></div>${x.cap!=null?`<div style="height:2px;background:var(--warn);width:${Math.round(100*x.cap/mx)}%;margin-top:2px"></div>`:''}</td></tr>`).join('')}</table></div>
+        <div class="small ${res.over?'issue-warn':'muted'}">${res.points.length} data points${res.ignored?` · ${res.ignored} non-data row(s) ignored (e.g. a notes line)`:''}${sr.limitMode!=='none'?` · <b>${res.over}</b> day(s) over the limit → soft warning on the lane, never a block`:''}</div>
+       </div></div>
+      <p><button class="btn" onclick="toast('Mockup: would create tracking lane “${esc(sr.name)}” with ${res.points.length} points')">Create tracking lane “${esc(sr.name||'…')}”</button> <button class="btn sec" onclick="S.forceTasks=true;render()">Treat as a task list anyway</button></p>`;
+    } else { const r=M.buildRoster(a.table);
+      html+=`<div class="verdict v-partial"><b>This looks like a resource roster</b>, not tasks.</div>
+      <table><tr><th>Resource</th><th>Capacity</th><th>Shift</th></tr>${r.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.cap}</td><td>${x.shift}</td></tr>`).join('')}</table>
+      <p><button class="btn" onclick="toast('Mockup: would add ${r.length} resources to the roster')">Add to resource roster</button> <button class="btn sec" onclick="S.forceTasks=true;render()">Treat as a task list anyway</button></p>`; }
+    $('flow').innerHTML=html+'</div>'; return; }
+  html+='</div>';
+
+  // --- Card B: mapping
+  const opt=ci=>{ const cur=S.colField[ci]||''; return `<select onchange="setField(${ci},this.value)"><option value="">— ignore —</option>${M.FIELDS.map(f=>`<option value="${f.key}"${cur===f.key?' selected':''}>${esc(f.label)}</option>`).join('')}<option value="extra"${cur==='extra'?' selected':''}>Keep as extra column</option></select>`; };
+  html+=`<div class="card"><h2>B · Map columns</h2><div class="small muted">Suggested automatically from the header names <i>and</i> the values underneath. Change any dropdown.</div>
+   <div class="scroll"><table><tr><th>Your column</th><th>Sample values</th><th>Maps to</th><th></th></tr>`+
+   a.table.headers.map((h,ci)=>{ if(!h) return ''; const f=S.colField[ci]; const c=a.mapping[f]===ci?a.conf[f]:(f?'manual':'');
+     const samples=a.table.rows.slice(0,3).map(r=>esc(String(r[ci]||'').slice(0,22))||'·').join(' &nbsp;|&nbsp; ');
+     return `<tr><td><b>${esc(h)}</b></td><td class="muted small mono">${samples}</td><td>${opt(ci)}</td><td>${f&&f!=='extra'?`<span class="tag ${c==='auto'?'t-ok':c==='guess'?'t-warn':'t-info'}">${c==='auto'?'auto':c==='guess'?'guessed':'manual'}</span>`:''}</td></tr>`; }).join('')+`</table></div>`;
+  const dateCols=['start','end'].filter(k=>mapping[k]!=null);
+  if(built.orders.start&&built.orders.start.ambiguous||built.orders.end&&built.orders.end.ambiguous) html+=`<div class="small issue-warn" style="margin-top:8px">⚠ Dates like 03/04/27 are ambiguous — read as day/month. <select onchange="S.order=this.value;render()"><option value="auto">day/month (default)</option></select></div>`;
+  html+=`<div class="small" style="margin-top:8px"><label><input type="checkbox" ${S.remember?'checked':''} onchange="S.remember=this.checked"> Remember this mapping for files with these headers</label></div></div>`;
+
+  // --- Card C: readiness
+  const chip=(k,label)=>`<span class="inchip ${mapping[k]!=null?'on':'off'}">${mapping[k]!=null?'✓':'○'} ${label}</span>`;
+  html+=`<div class="card"><h2>C · What can be produced?</h2>
+   <div class="small muted">Gantt needs: <b>Task name</b> + <b>any 2 of 3</b> timing inputs</div>
+   <div class="inchips">${chip('name','Task name')} <span class="muted">+</span> ${chip('start','Start')} ${chip('end','Finish')} ${chip('duration','Duration')} <span class="muted small">(${rd.n} of 3)</span></div>
+   <div class="verdict v-${rd.gantt}">${{ready:'✓ Gantt: ready. ',partial:'△ Gantt: partial. ',blocked:'✕ Gantt: blocked. '}[rd.gantt]}${esc(rd.message)}</div>`;
+  if(rd.derives.length) html+=`<ul class="small">${rd.derives.map(d=>`<li>➜ ${esc(d)}</li>`).join('')}</ul>`;
+  if(rd.needsProjectStart) html+=`<div class="small">Project start date: <input type="date" value="${S.projectStart}" onchange="S.projectStart=this.value;render()"> <span class="muted">tasks are sequenced from here using the predecessor links</span></div>`;
+  if(rd.gantt==='blocked'&&rd.name) html+=`<div class="small" style="margin-top:6px"><label><input type="checkbox" ${S.unscheduledOk?'checked':''} onchange="S.unscheduledOk=this.checked;render()"> Import as an <b>unscheduled list</b> (drag onto the timeline later)</label></div>`;
+  html+=`<div class="small" style="margin-top:10px">Duration counts: <select onchange="S.working=this.value;render()"><option value="auto"${S.working==='auto'?' selected':''}>Auto-detect (${built.working?'working days Mon–Fri':'calendar days'})</option><option value="working"${S.working==='working'?' selected':''}>Working days (Mon–Fri)</option><option value="calendar"${S.working==='calendar'?' selected':''}>Calendar days</option></select></div>
+   <h2 style="margin-top:14px">Optional inputs <span class="muted small">— none are required</span></h2><ul class="opt">${rd.optional.map(o=>`<li>${o.on?'<span class="tag t-ok">have</span>':'<span class="tag t-info">none</span>'} <b>${{pred:'Predecessors',resource:'Resources',pct:'Progress / status',level:'WBS / outline',phase:'Phases'}[o.key]}</b> <span class="muted small">— ${esc(o.on?o.unlocks:o.missing)}</span></li>`).join('')}</ul>`;
+  // resources
+  const names=built.resourceNames;
+  html+=`<h2 style="margin-top:14px">Resource table <span class="muted small">— optional</span></h2>`;
+  if(names.length) html+=`<div class="small">Found <b>${names.length}</b> name(s) in the Resource column: ${names.map(n=>`<span class="tag t-info">${esc(n)}</span>`).join(' ')}<br><span class="muted">Created automatically. ${S.rosterAdded?'Capacity/shift taken from the roster below.':'Capacity assumed <b>1</b>, day shift — shown as "assumed" in the utilisation view until you add a roster.'}</span></div>`;
+  else html+=`<div class="small muted">No resource column mapped — the Resources tab stays empty. Nothing is lost; add resources later by hand or import a roster.</div>`;
+  html+=`<p class="small"><button class="btn sec" onclick="S.rosterAdded=!S.rosterAdded;render()">${S.rosterAdded?'Remove simulated roster':'Add a roster file (simulated: resources.csv)'}</button></p>`;
+  if(S.rosterAdded){ const rf=M.buildRoster(M.analyse(WF_FIXTURES.find(f=>f.id==='roster').text).table);
+    html+=`<table><tr><th>Roster name</th><th>Capacity</th><th>Shift</th><th>Matched to a task resource?</th></tr>${rf.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.cap}</td><td>${x.shift}</td><td>${names.some(n=>n.toLowerCase()===x.name.toLowerCase())?'<span class="tag t-ok">yes</span>':'<span class="tag t-info">roster only</span>'}</td></tr>`).join('')}</table>`; }
+  html+='</div>';
+
+  // --- Card D: review
+  const canImport=rd.gantt!=='blocked'||S.unscheduledOk;
+  const dv=(t,k,v)=>t.derived[k]?`<span class="derived" title="calculated from the other timing inputs">${v}</span>`:v;
+  html+=`<div class="card"><h2>D · Review &amp; import</h2><div class="small muted">Calculated values are shown in <span class="derived">italic teal</span>. Everything is editable after import.</div>
+   <div class="scroll"><table><tr><th>ID</th><th>Task</th><th>Start</th><th>Finish</th><th>Days</th><th>Predecessors</th><th>Resources</th><th>%</th></tr>`+
+   built.tasks.slice(0,14).map(t=>`<tr><td class="mono">${esc(t.id)}</td><td>${t.group?'<b>':''}${esc(t.name)}${t.group?'</b> <span class="tag t-info">group</span>':''}${t.milestone?' <span class="tag t-info">milestone</span>':''}${t.flags.length?` <span title="${esc(t.flags.join('; '))}" class="issue-warn">⚠</span>`:''}</td><td>${dv(t,'start',fmt(t.start))}</td><td>${dv(t,'end',fmt(t.end))}</td><td>${dv(t,'duration',t.dur==null?'—':t.dur)}</td><td class="mono small">${esc(t.pred.map(p=>p.raw).join(', '))}</td><td class="small">${esc(t.resources.join(', '))}</td><td>${t.pct==null?'':t.pct+'%'}</td></tr>`).join('')+`</table></div>`;
+  if(built.tasks.length>14) html+=`<div class="small muted">…and ${built.tasks.length-14} more</div>`;
+  if(built.issues.length) html+=`<ul class="small" style="margin-top:8px">${built.issues.map(i=>`<li class="issue-${i.level}">${i.level==='warn'?'⚠':'ℹ'} ${esc(i.msg)}</li>`).join('')}</ul>`;
+  html+=`<p><button class="btn" ${canImport&&built.tasks.length?'':'disabled'} onclick="toast('Mockup: would import ${built.tasks.length} tasks${names.length?' and '+names.length+' resources':''}')">Import ${built.tasks.length} task${built.tasks.length===1?'':'s'}</button>${canImport?'':' <span class="small issue-warn">Add a timing input above, or choose “unscheduled list”.</span>'}</p></div>`;
+  $('flow').innerHTML=html;
+}
+function setField(ci,f){ if(f&&f!=='extra') Object.keys(S.colField).forEach(k=>{ if(S.colField[k]===f) delete S.colField[k]; }); if(f) S.colField[ci]=f; else delete S.colField[ci]; render(); }
+function parseISO(s){ const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?M.dayNum(+m[1],+m[2],+m[3]):null; }
+
+// fixtures + upload
+const chips=$('fixtureChips');
+WF_FIXTURES.forEach(f=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=f.label;
+  b.onclick=()=>{ [...chips.children].forEach(c=>c.classList.remove('on')); b.classList.add('on'); $('fixtureNote').textContent=f.filename+' — '+f.note; load(f.text,f.filename); window.scrollTo({top:$('flow').offsetTop-20,behavior:'smooth'}); };
+  chips.appendChild(b); });
+$('upl').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ [...chips.children].forEach(c=>c.classList.remove('on')); $('fixtureNote').textContent='Your file: '+f.name+' (processed in this browser only)'; load(String(r.result),f.name); }; r.readAsText(f); };
+chips.children[0].click();
+</script>
+</body>
+</html>

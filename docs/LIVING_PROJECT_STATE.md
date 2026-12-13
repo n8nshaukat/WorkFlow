@@ -1,6 +1,6 @@
 # WORKFLOW - LIVING PROJECT STATE
 **Version:** 0.10
-**Last Updated:** 2026-10-12
+**Last Updated:** 2026-12-11
 **Auto-Update:** Every session close
 
 ---
@@ -27,6 +27,20 @@
 6. Once drive space is free: set up the new, separate Netlify account and deploy `mockup/` as the external-stakeholder review copy — see "External Stakeholder Review — Hosting & Access" below.
 7. Decide whether "↺ Load demo data" (sidebar) survives to real launch, or comes out once the app is live.
 8. Fold "Scope Grown Beyond Spec" (below) into `PROJECT_SPEC.md` once the mockup phase feels done.
+
+---
+
+## STANDALONE PORT - IN PROGRESS (2026-12-11, handoff from samoverse-site session)
+
+Direction (agreed with user): replace the Claude artifact with a **standalone, public, static app** on its own free **Cloudflare Pages** project (+ a Worker later for the chat assistant). Separate from samoverse `site/` and `lab-site/`; no Cloudflare Access; nothing private in it. Handoff source: `c:\dev\samoverse-site\docs\WORKFLOW_APP_HANDOFF.md`. **Supersedes the Netlify/Supabase and Electron parts below** (update PROJECT_SPEC §4 + CLAUDE.md once user confirms Cloudflare).
+- **Decided:** plans private per user (localStorage + JSON export/import, nothing stored server-side). Build = static port of `mockup/` (option A), not a React rebuild.
+- **Planned later:** chat/feedback assistant via a stateless Cloudflare Worker (holds API key; Turnstile + per-IP rate limit + daily spend cap; no logging; UI must disclose chat/project text goes to the AI provider). Feedback capture opt-in only. Then an Opus security review.
+- **Done:** `app/` = copy of `mockup/` (v46) with `db` -> localStorage shim (`lsDoc`, app.js) and `downloads` -> Blob download; added doctype/charset/viewport to index.html (garbled symbols); themed file-input buttons; `plausibleResourceName` guard in import.js. `sample` (AI-interpret) is a null stub until the Worker exists. `mockup/` untouched. **All uncommitted.**
+- **Verified so far:** user ran it via `python -m http.server 8765` in `app/`; renders. Not yet confirmed: persistence across refresh, JSON export/import round-trip, artifact-backup import.
+- **Open:** (1) Excel import said "could not find Name and Start Date column" on user's real file - need its header row + 2-3 rows (LL-006: don't guess). (2) The "resource list" file was a POB-by-effective-date table, not a roster - decide whether to build a POB-by-date import. (3) Confirm Cloudflare account setup (user does it; never ask for tokens in chat). (4) A local http.server on :8765 may still be running. (5) H: drive now has ~12G free (LL-016 resolved).
+- **Import redesign — WIRED INTO `app/` 2026-12-12 (code + jsdom tests only; NOT yet clicked through in a real browser):** `app/mapper.js` is the single engine (header-row finder, header+value column mapping, source classifier, readiness, working-vs-calendar durations, MS Project/P6 link syntax); `app/import-map.js` = Excel/CSV flow + mapping panel; `import.js` commit now writes dependencies (plain FS between imported leaves; group/skipped/cyclic targets dropped + counted), milestones, % -> status, groups from outline level (one level only), and the resource-file reader rejects tracking tables instead of reading them as a roster. Old `buildStagedFromExcelRows`/`findCol` path is dead code (left in import.js). `design/` = mockup + 12 invented fixtures + tests (`test-mapper.js`, `e2e-importer.cjs`, `e2e-xlsx.cjs` need jsdom/xlsx via NODE_PATH). Rules: Gantt = task name + any 2 of {Start, Finish, Duration}; 1 date -> flagged 1-day bars; Duration+Preds+project start -> sequenced; nothing -> optional "unscheduled" placeholder import. Mapping is remembered per header layout (localStorage `workflow_map:`).
+- **Decision B (2026-12-12): constraints are generic "tracking lanes" (name, unit, limit that may vary), soft warnings only; Offshore = first preset (POB + Transfers + shifts + phases); no theme picker until a 2nd project type exists.** **Built (2026-12-13, jsdom-tested, not click-tested in a browser):** extra lanes live in global `LANES` (`{id,name,unit,limit,steps:[{from,limit}],hidden}`; limit can change over time via `steps`), per-day values in `proj.series[laneId]={dayNum:value}`; persisted in config/main + project docs, in undo snapshots and JSON export/import. Rendered as frozen Gantt rows, Resources-tab rows, the warning banner, and a 'Tracking lanes' manager card (rename/unit/limit/show/delete). Tracking files import via the mapping panel (pick lane or new, value column, limit none/fixed/column) - `applyLanePoints` in app.js. Built-in POB lane is unchanged (still Transfers/resources + `POB_CAP`, fixed limit). Test: `design/e2e-lanes.cjs`. Known limits: lane data outside the task date range isn't shown (range comes from tasks only); no manual cell entry for lanes; no Offshore 'preset' button (the built-in POB/Transfers/shifts ARE the offshore preset). Next steps: (1) user click-through of the new import in a browser; (2) done - tracking lanes (see above); (3) Excel template download; (4) smarter handling of links to/from WBS groups (currently dropped); (5) Cloudflare Pages deploy + chat Worker. Still need user's real Excel header row to confirm their failed file.
+- Rules from handoff: free first; one step at a time; don't touch the samocapture link; user runs git (`git pull --no-rebase` before push).
 
 ---
 
