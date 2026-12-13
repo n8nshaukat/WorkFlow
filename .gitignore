@@ -5,3 +5,7 @@ dist/
 .netlify/
 *.log
 .DS_Store
+
+# Cloudflare deploy cache and test output
+.wrangler/
+design/export-test.xlsx
