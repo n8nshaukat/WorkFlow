@@ -83,7 +83,9 @@ input,select,textarea{font:inherit; color:inherit;}
 .main{flex:1; display:flex; flex-direction:column; min-width:0;}
 .tabbar{display:flex; gap:2px; padding:10px 20px 0; background:var(--surface); border-bottom:1px solid var(--line); overflow-x:auto; overflow-y:hidden;}
 .tabbar button{border:none; background:none; padding:9px 14px; font-size:13px; font-weight:600; color:var(--ink-dim); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; flex:0 0 auto;}
-.tabbar button.active{color:var(--accent); border-bottom-color:var(--accent);}
+.tabbar button{border-radius:8px 8px 0 0;}
+.tabbar button:hover{background:var(--bg); color:var(--ink);}
+.tabbar button.active{color:#fff; background:var(--accent); border-bottom-color:var(--accent); font-weight:700; box-shadow:0 -2px 0 var(--accent);}
 
 .pob-banner{display:none; align-items:center; gap:10px; padding:8px 20px; background:var(--critical-bg); color:var(--critical); font-size:12.5px; font-weight:600; border-bottom:1px solid var(--critical);}
 .pob-banner.show{display:flex;}

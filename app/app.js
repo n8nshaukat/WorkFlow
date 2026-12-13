@@ -511,7 +511,7 @@ function exportCSV(){
     rows.push([
       t.id, phase?phase.name:t.phase, t.name, t.milestone?'Milestone':'Task',
       iso(t.start), t.milestone?iso(t.start):iso(t.end-1),
-      t.milestone?'':String(t.end-t.start),
+      t.milestone?'0':String(t.end-t.start),
       t.milestone?'':statusLabel(t.status), t.milestone?'':String(t.pct),
       (t.resources||[]).map(r=>(RES[r[0]]?RES[r[0]].name:r[0])+' x'+r[1]).join('; '),
       (t.preds||[]).map(pid=>{ const p=proj.tasks.find(x=>x.id===pid); return p?p.name:pid; }).join('; '),
@@ -519,6 +519,101 @@ function exportCSV(){
     ]);
   });
   return rows.map(r=>r.map(csvEscape).join(',')).join('\r\n');
+}
+/* Formatted Excel export. Tabs: Instructions, Tasks, Resources, Tracking lanes, Transfers.
+   The Tasks / Resources / lane tabs use the same headers Import already maps, so the file round-trips. */
+function buildWorkbook(){
+  if(typeof XLSX==='undefined') throw new Error('xlsx-lib');
+  const proj=project(), wb=XLSX.utils.book_new();
+  const HEAD={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1F6F6B'}},alignment:{vertical:'center',wrapText:true},border:{bottom:{style:'thin',color:{rgb:'999999'}}}};
+  const dayDate=d=>d+25569; // Excel serial number (timezone-proof); formatted as a date via the column's number format below
+  function sheet(rows,{widths,dateCols=[],numCols=[],freeze=true,headerRow=0}={}){
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    const ref=XLSX.utils.decode_range(ws['!ref']||'A1:A1');
+    for(let c=ref.s.c;c<=ref.e.c;c++){
+      const h=ws[XLSX.utils.encode_cell({r:headerRow,c})]; if(h) h.s=HEAD;
+      for(let r=headerRow+1;r<=ref.e.r;r++){ const cell=ws[XLSX.utils.encode_cell({r,c})]; if(!cell) continue;
+        if(dateCols.includes(c)){ cell.z='yyyy-mm-dd'; cell.s={alignment:{horizontal:'left'}}; }
+        else if(numCols.includes(c)) cell.s={alignment:{horizontal:'right'}}; }
+    }
+    ws['!cols']=(widths||[]).map(w=>({wch:w}));
+    if(freeze) ws['!views']=[{state:'frozen',ySplit:headerRow+1}];
+    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:headerRow,c:0},e:ref.e})};
+    return ws;
+  }
+  // 1. Instructions
+  const I=[
+    ['WorkFlow export - how to use this workbook'],
+    ['Project: '+proj.name+'   |   Exported: '+iso(TODAY)],
+    [''],
+    ['TABS'],
+    ['Tasks','One row per task or milestone. Edit, add or delete rows, then re-import this file (Import > Excel / CSV).'],
+    ['Resources','Your resource roster: capacity (max people at once) and shift.'],
+    ['Tracking lanes','Daily values for tracking lanes (people on board, beds, hours, spend...). A "<name> limit" column is optional and may change from day to day. Limits only warn, never block.'],
+    ['Transfers','Personnel transfers (read-only reference; add or change them in the app).'],
+    [''],
+    ['MINIMUM INPUTS FOR THE GANTT (Tasks tab)'],
+    ['Required','Name  +  any 2 of: Start, End (finish), Duration(d). The third is worked out for you.'],
+    ['Optional','Phase, Status, %, Resources, Depends on, Notes. Resources and dependencies are not required.'],
+    [''],
+    ['COLUMN RULES (Tasks tab)'],
+    ['Start / End','Calendar dates. End is the LAST day of the task (inclusive). A milestone has Start = End and Duration = 0.'],
+    ['Duration(d)','Calendar days. If you give Start and End, Duration is not needed (0 = milestone).'],
+    ['Status','Upcoming, In progress, Complete, Weather hold or Flagged critical.'],
+    ['Resources','Names separated by ";" - optionally with a quantity, e.g. "Rigger x2; Welder x1". Unknown names are matched or created during import.'],
+    ['Depends on','Names (or IDs) of predecessor tasks separated by ";". Finish-to-start only.'],
+    [''],
+    ['IMPORTING BACK'],
+    ['1','Open WorkFlow > Import > Excel / CSV and choose this file.'],
+    ['2','Check the column mapping and the review list, then confirm. Your mapping is remembered for files with the same headers.'],
+    ['3','For the full backup (all projects, shifts, caps, lanes) use Export > Full workspace (.json) instead.'],
+    [''],
+    ['Your plans stay in your own browser - nothing is stored on a server. Export regularly to keep a copy.'],
+  ];
+  const wsI=XLSX.utils.aoa_to_sheet(I);
+  wsI['!cols']=[{wch:22},{wch:110}];
+  const bold={font:{bold:true}}, title={font:{bold:true,sz:16,color:{rgb:'1F6F6B'}}};
+  wsI['A1'].s=title;
+  I.forEach((r,i)=>{ if(r.length===1&&r[0]&&i>1&&r[0]===r[0].toUpperCase()) wsI['A'+(i+1)].s={...HEAD}; else if(r.length===2){ wsI['A'+(i+1)].s=bold; wsI['B'+(i+1)].s={alignment:{wrapText:true,vertical:'top'}}; } });
+  XLSX.utils.book_append_sheet(wb,wsI,'Instructions');
+  // 2. Tasks
+  const T=[['ID','Phase','Name','Type','Start','End','Duration(d)','Status','%','Resources','Depends on','Notes']];
+  leafTasks(proj).forEach(t=>{
+    const phase=PHASES.find(p=>p.id===t.phase);
+    T.push([t.id, phase?phase.name:t.phase, t.name, t.milestone?'Milestone':'Task', dayDate(t.start), dayDate(t.milestone?t.start:t.end-1),
+      t.milestone?0:t.end-t.start, t.milestone?'':statusLabel(t.status), t.milestone?'':t.pct,
+      (t.resources||[]).map(r=>(RES[r[0]]?RES[r[0]].name:r[0])+' x'+r[1]).join('; '),
+      (t.preds||[]).map(pid=>{ const p=proj.tasks.find(x=>x.id===pid); return p?p.name:pid; }).join('; '), t.notes||'']);
+  });
+  XLSX.utils.book_append_sheet(wb,sheet(T,{widths:[10,18,34,10,12,12,12,16,6,28,30,40],dateCols:[4,5],numCols:[6,8]}),'Tasks');
+  // 3. Resources
+  const R=[['Resource','Capacity','Shift']];
+  Object.values(RES).forEach(r=>R.push([r.name,r.cap,r.shift||'']));
+  XLSX.utils.book_append_sheet(wb,sheet(R,{widths:[28,10,18],numCols:[1]}),'Resources');
+  // 4. Tracking lanes: Date, then a value (+ limit) column per lane
+  const lanes=LANES.filter(l=>Object.keys(laneValues(proj,l)).length);
+  if(lanes.length){
+    const days=[...new Set(lanes.flatMap(l=>Object.keys(laneValues(proj,l)).map(Number)))].sort((a,b)=>a-b);
+    const head=['Date'], numCols=[];
+    lanes.forEach(l=>{ numCols.push(head.length); head.push(l.name+(l.unit?' ('+l.unit+')':'')); numCols.push(head.length); head.push(l.name+' limit'); });
+    const L=[head];
+    days.forEach(d=>{ const row=[dayDate(d)]; lanes.forEach(l=>{ const v=laneValues(proj,l)[d], lim=laneLimitAt(l,d); row.push(v==null?'':v, v==null||lim==null?'':lim); }); L.push(row); });
+    XLSX.utils.book_append_sheet(wb,sheet(L,{widths:[12].concat(head.slice(1).map(()=>16)),dateCols:[0],numCols}),'Tracking lanes');
+  }
+  // 5. Transfers
+  const X=[['Date','Mode','Label','People']];
+  (proj.transfers||[]).slice().sort((a,b)=>a.day-b.day).forEach(x=>X.push([dayDate(x.day),x.mode==='heli'?'Helicopter':'Vessel',x.label||'',(x.manifest||[]).length]));
+  XLSX.utils.book_append_sheet(wb,sheet(X,{widths:[12,12,30,8],dateCols:[0],numCols:[3]}),'Transfers');
+  return wb;
+}
+async function doExportXlsx(){
+  try{
+    const wb=buildWorkbook();
+    const data=XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true});
+    const url=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const a=document.createElement('a'); a.href=url; a.download=project().id+'-workflow.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000); showToast('✓ Exported '+project().id+'-workflow.xlsx');
+  }catch(e){ showToast(e&&e.message==='xlsx-lib'?'Excel writer failed to load - check your connection and reload.':'✗ Excel export failed.'); }
 }
 async function doExportJSON(){
   const dl=await getDownloads();
@@ -573,6 +668,7 @@ function rangeOf(proj){
   if(!real.length) return {start:TODAY-5, end:TODAY+25};
   let min=Infinity,max=-Infinity;
   real.forEach(x=>{min=Math.min(min,x.start); max=Math.max(max,x.end);});
+  LANES.filter(l=>!l.hidden).forEach(l=>Object.keys(laneValues(proj,l)).forEach(k=>{ min=Math.min(min,+k); max=Math.max(max,+k+1); }));
   return {start:min-3, end:max+4};
 }
 function pillClass(s){return {done:'p-done',hold:'p-hold',critical:'p-critical',progress:'p-progress',upcoming:'p-upcoming'}[s]||'p-upcoming';}
@@ -1587,11 +1683,11 @@ function renderResourcesPanel(){
   const content=byId('resContent'); content.innerHTML='';
   if(!Object.keys(RES).length && !LANES.length){
     content.innerHTML=`<div class="empty-state" style="height:300px"><div class="icon">＋</div><h3>No resources yet</h3><p>Click "+ Resource" above to add your first crew role or discipline — capacity and shift only, no task needed yet.</p></div>`;
-    return;
+    content.appendChild(buildLaneManager(proj)); return;
   }
   if(!leafTasks(proj).length){
     content.innerHTML=`<div class="empty-state" style="height:200px"><div class="icon">＋</div><h3>No tasks scheduled yet</h3><p>Your resource roster exists, but nothing is assigned until a task on the Gantt uses it.</p></div>`;
-    return;
+    content.appendChild(buildLaneManager(proj)); return;
   }
   const {start:rangeStart, end:rangeEnd}=rangeOf(proj);
   const pxPerDay=PX.week, totalDays=rangeEnd-rangeStart, totalWidth=totalDays*pxPerDay;
@@ -1624,12 +1720,16 @@ function renderResourcesPanel(){
   content.appendChild(buildLaneManager(proj));
 }
 /* Tracking lanes: name / unit / limit, soft warnings only. Values arrive via Import (tracking-by-date files). */
+const mapISOToDayApp=s=>{ const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?D(m[1]+'-'+m[2]+'-'+m[3]):null; };
 function buildLaneManager(proj){
   const box=document.createElement('div'); box.className='lane-mgr';
   const h=document.createElement('div'); h.className='lane-mgr-title'; h.textContent='Tracking lanes'; box.appendChild(h);
   const note=document.createElement('div'); note.className='dep-note';
   note.textContent=LANES.length?'Limits only warn — they never block. Import a tracking-by-date file (Import → Excel/CSV) to fill a lane.':'No extra lanes yet. Import a tracking-by-date file (people on board, beds, hours, spend…) and it becomes a lane here. POB above is the built-in lane.';
   box.appendChild(note);
+  const addLane=document.createElement('button'); addLane.className='btn ghost small'; addLane.textContent='+ New lane'; addLane.style.marginTop='8px';
+  addLane.onclick=()=>{ LANES.push({id:uid('lane'),name:'New lane',unit:'',limit:null,steps:[],hidden:false}); persistConfig(); renderAll(); };
+  box.appendChild(addLane);
   LANES.forEach(lane=>{
     const r=document.createElement('div'); r.className='lane-mgr-row';
     const mk=(val,w,type)=>{ const i=document.createElement('input'); i.type=type||'text'; i.value=val==null?'':val; i.style.width=w; return i; };
@@ -1646,6 +1746,23 @@ function buildLaneManager(proj){
       LANES=LANES.filter(l=>l!==lane); PROJECTS.forEach(p=>{ if(p.series) delete p.series[lane.id]; });
       persistConfig(); PROJECTS.forEach(persistProject); renderAll(); showToast('✓ Lane deleted.'); };
     [nm,un,lm,hid,info,del].forEach(e=>r.appendChild(e)); box.appendChild(r);
+    const m=document.createElement('div'); m.className='lane-mgr-row lane-entry';
+    const lab=t=>{ const s=document.createElement('span'); s.className='dep-note'; s.textContent=t; return s; };
+    const from=mk('','',"date"), to=mk('','','date'), val=mk('','70px','number'); val.placeholder='value'; from.value=iso(TODAY);
+    const setBtn=document.createElement('button'); setBtn.className='btn primary small'; setBtn.textContent='Set value';
+    const clrBtn=document.createElement('button'); clrBtn.className='btn ghost small'; clrBtn.textContent='Clear dates';
+    const range=()=>{ const a=mapISOToDayApp(from.value), b=to.value?mapISOToDayApp(to.value):a; return (a==null||b==null)?null:[Math.min(a,b),Math.max(a,b)]; };
+    setBtn.onclick=()=>{ const rg=range(); if(!rg||val.value===''){ showToast('Enter a date and a value.'); return; }
+      proj.series=proj.series||{}; const v=proj.series[lane.id]=proj.series[lane.id]||{};
+      for(let d=rg[0]; d<=rg[1]; d++) v[d]=Number(val.value);
+      persistProject(proj); renderAll(); showToast(`✓ ${rg[1]-rg[0]+1} day(s) set on ${lane.name}.`); };
+    clrBtn.onclick=()=>{ const rg=range(); if(!rg) return; const v=(proj.series||{})[lane.id]||{}; for(let d=rg[0]; d<=rg[1]; d++) delete v[d]; persistProject(proj); renderAll(); showToast('✓ Cleared.'); };
+    const lf=mk('','','date'), ln=mk('','70px','number'); ln.placeholder='new limit';
+    const lbtn=document.createElement('button'); lbtn.className='btn ghost small'; lbtn.textContent='Change limit from date';
+    lbtn.onclick=()=>{ const d=mapISOToDayApp(lf.value); if(d==null||ln.value===''){ showToast('Enter a date and a limit.'); return; }
+      lane.steps=(lane.steps||[]).filter(s=>s.from!==d).concat([{from:d,limit:Number(ln.value)}]).sort((a,b)=>a.from-b.from);
+      persistConfig(); renderAll(); showToast('✓ Limit changes from '+lf.value+'.'); };
+    [lab('Enter values:'),from,lab('to (optional)'),to,val,setBtn,clrBtn,lab(' | Limit:'),lf,ln,lbtn].forEach(e=>m.appendChild(e)); box.appendChild(m);
   });
   return box;
 }
@@ -2386,6 +2503,7 @@ byId('exportModalClose').onclick=()=>byId('exportModalScrim').classList.remove('
 byId('exportModalClose2').onclick=()=>byId('exportModalScrim').classList.remove('open');
 byId('exportModalScrim').onclick=(e)=>{ if(e.target.id==='exportModalScrim') byId('exportModalScrim').classList.remove('open'); };
 byId('expJson').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); doExportJSON(); };
+byId('expXlsx').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); doExportXlsx(); };
 byId('expCsv').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); doExportCSV(); };
 byId('expPrint').onclick=()=>{ byId('exportModalScrim').classList.remove('open'); window.print(); };
 byId('buildInfo').textContent=BUILD_INFO;

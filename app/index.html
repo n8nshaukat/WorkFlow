@@ -6,7 +6,7 @@
 <title>WorkFlow</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
 <div class="app">
   <aside class="sidebar">
@@ -242,6 +242,7 @@
     <div class="modal-head"><h3>Export &amp; print</h3><button class="icon-btn" id="exportModalClose">✕</button></div>
     <div class="modal-body">
       <div class="guide-ref" style="cursor:pointer;" id="expJson"><div class="ic">💾</div><div><div class="tt">Export full workspace (.json)</div><div class="dd">Every project, resource, shift and the POB cap — a complete backup, and the file Import expects back.</div></div></div>
+      <div class="guide-ref" style="cursor:pointer;" id="expXlsx"><div class="ic">📊</div><div><div class="tt">Export current project to Excel (.xlsx)</div><div class="dd">Formatted workbook: Instructions, Tasks, Resources, Tracking lanes and Transfers tabs. Import reads it straight back.</div></div></div>
       <div class="guide-ref" style="cursor:pointer;" id="expCsv"><div class="ic">📋</div><div><div class="tt">Export current project's tasks (.csv)</div><div class="dd">Opens straight in Excel/Sheets — dates, status, %, resources, dependencies, notes.</div></div></div>
       <div class="guide-ref" style="cursor:pointer;" id="expPrint"><div class="ic">🖨️</div><div><div class="tt">Print / save as PDF</div><div class="dd">Opens your browser's print dialog on the current tab. Use its Scale and Pages controls to fit and select pages. Week or Month zoom prints most legibly. If this does nothing, your browser's own Print command (Ctrl/Cmd+P) works the same way — the page is styled for print either way.</div></div></div>
     </div>
