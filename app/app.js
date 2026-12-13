@@ -1870,9 +1870,8 @@ function renderNetwork(){
 /* ---------- Dashboard tab ----------
    Read-only summary view — computes everything live from the current project's real
    tasks/dependencies/resources (same helpers Gantt/Network/Resources already use), no
-   separate data model of its own. Prototyped first as a standalone mockup
-   (https://claude.ai/artifact/LmYXYxC1zd3TxQ9boxRVc1) with illustrative numbers; this is
-   that same layout wired to real data. */
+   separate data model of its own. Prototyped first as a standalone mockup with
+   illustrative numbers; this is that same layout wired to real data. */
 function renderDashboard(){
   const proj=project(); const content=byId('dashContent'); content.innerHTML='';
   const allLeaf=leafTasks(proj), leaf=allLeaf.filter(x=>!x.milestone), milestones=allLeaf.filter(x=>x.milestone);

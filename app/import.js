@@ -706,8 +706,8 @@ const PDFJS_VERSION='6.3.289';
 let pdfjsModPromise=null;
 function loadPdfJs(){
   if(!pdfjsModPromise){
-    pdfjsModPromise=import(`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.mjs`).then(mod=>{
-      mod.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.mjs`;
+    pdfjsModPromise=import('./vendor/pdfjs/pdf.min.mjs').then(mod=>{
+      mod.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs', document.baseURI).href;
       return mod;
     });
   }
