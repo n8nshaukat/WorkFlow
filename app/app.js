@@ -765,7 +765,7 @@ function renderSidebar(){
     const row=document.createElement('div'); row.className='proj-row';
     const btn=document.createElement('button');
     btn.className='proj-item'+(p.id===state.projectId?' active':'');
-    btn.innerHTML=`<span class="proj-dot ${p.statusClass}"></span><span class="proj-meta"><span class="name">${p.name}</span><span class="status">${p.status}</span></span>`;
+    btn.innerHTML=`<span class="proj-dot ${mapEscSafe(p.statusClass)}"></span><span class="proj-meta"><span class="name">${mapEscSafe(p.name)}</span><span class="status">${mapEscSafe(p.status)}</span></span>`;
     btn.onclick=()=>{ state.projectId=p.id; state.selectedId=null; state.multiSel.clear(); state.creatingGroup=false; state.moveMenuOpen=false; state.renamingGroupId=null; renderAll(); };
     const editBtn=document.createElement('button'); editBtn.className='proj-edit-btn'; editBtn.textContent='✎'; editBtn.title='Edit project';
     editBtn.onclick=(e)=>{ e.stopPropagation(); openProjModal(p.id); };
@@ -1090,7 +1090,7 @@ function renderGantt(){
   const proj=project();
   const content=byId('boardContent'); content.innerHTML='';
   if(!leafTasks(proj).length){
-    content.innerHTML=`<div class="empty-state" style="height:calc(100vh - 180px)"><div class="icon">＋</div><h3>No schedule yet</h3><p>${proj.name} doesn't have a build-out in WorkFlow yet. Add a task to get started, or switch back to see a populated project.</p><button class="btn primary" id="emptyAdd">+ Add first task</button></div>`;
+    content.innerHTML=`<div class="empty-state" style="height:calc(100vh - 180px)"><div class="icon">＋</div><h3>No schedule yet</h3><p>${mapEscSafe(proj.name)} doesn't have a build-out in WorkFlow yet. Add a task to get started, or switch back to see a populated project.</p><button class="btn primary" id="emptyAdd">+ Add first task</button></div>`;
     byId('emptyAdd').onclick=()=>openTaskModal({milestone:false});
     byId('ganttFrozen').innerHTML='';
     return;
@@ -1116,7 +1116,7 @@ function renderGantt(){
 
     if(r.type==='phase'){
       row.dataset.rowId=r.phase.id; // a phase is a valid drag/indent/"Move to" target too, same as a group
-      label.innerHTML=`<span class="chevron">${state.collapsed.has(r.phase.id)?'+':'−'}</span><span class="phase-swatch-btn" title="Click to change this phase's color"></span><span class="name">${r.phase.name}</span><span class="dur mono">${r.count}</span>`;
+      label.innerHTML=`<span class="chevron">${state.collapsed.has(r.phase.id)?'+':'−'}</span><span class="phase-swatch-btn" title="Click to change this phase's color"></span><span class="name">${mapEscSafe(r.phase.name)}</span><span class="dur mono">${r.count}</span>`;
       const swatchEl=label.querySelector('.phase-swatch-btn'); swatchEl.style.background=r.phase.color;
       swatchEl.addEventListener('click', e=>{ e.stopPropagation(); openPhaseColorPicker(r.phase, swatchEl); });
       if(PHASE_DEFAULT_COLORS[r.phase.id] && r.phase.color!==PHASE_DEFAULT_COLORS[r.phase.id]){
@@ -1137,7 +1137,7 @@ function renderGantt(){
     } else if(r.type==='group'){
       const g=r.item, roll=rollupOf(proj,g);
       row.dataset.rowId=g.id;
-      label.insertAdjacentHTML('beforeend', `<span class="chevron">${g.collapsed?'+':'−'}</span><span class="phase-swatch" style="background:${r.phase.color}"></span>`);
+      label.insertAdjacentHTML('beforeend', `<span class="chevron">${g.collapsed?'+':'−'}</span><span class="phase-swatch" style="background:${mapEscSafe(r.phase.color)}"></span>`);
       if(state.renamingGroupId===g.id){
         const input=document.createElement('input'); input.type='text'; input.value=g.name; input.className='group-rename-input';
         input.addEventListener('click', e=>e.stopPropagation());
@@ -1176,7 +1176,7 @@ function renderGantt(){
       chk.addEventListener('click', e=>e.stopPropagation());
       chk.addEventListener('change', ()=>toggleMultiSel(it.id));
       label.appendChild(chk);
-      label.insertAdjacentHTML('beforeend', `<span class="phase-swatch" style="background:${r.phase.color}"></span><span class="name">${it.name}</span><span class="dur mono">${(it.end-it.start)}d</span>`);
+      label.insertAdjacentHTML('beforeend', `<span class="phase-swatch" style="background:${mapEscSafe(r.phase.color)}"></span><span class="name">${mapEscSafe(it.name)}</span><span class="dur mono">${(it.end-it.start)}d</span>`);
       if(it.parent){
         const ug=document.createElement('button'); ug.className='group-ungroup-btn'; ug.title='Remove from group'; ug.textContent='✕';
         ug.addEventListener('click', e=>{ e.stopPropagation(); removeFromGroup([it.id]); });
@@ -1197,8 +1197,8 @@ function renderGantt(){
       // just adds a translucent tint of the task's own phase/group color over it, so a
       // colored task visibly "belongs" to its phase/group without competing with status.
       bar.innerHTML=(it.status==='progress'
-        ? `<div class="bar-track"></div><div class="bar-progress" style="width:${it.pct}%"></div>`
-        : `<div class="bar-fill"></div>`)+`<div class="bar-phase-wash"></div><span class="bar-label">${it.name}</span><div class="bar-handle left"></div><div class="bar-handle right"></div>`;
+        ? `<div class="bar-track"></div><div class="bar-progress" style="width:${mapEscSafe(it.pct)}%"></div>`
+        : `<div class="bar-fill"></div>`)+`<div class="bar-phase-wash"></div><span class="bar-label">${mapEscSafe(it.name)}</span><div class="bar-handle left"></div><div class="bar-handle right"></div>`;
       tl.appendChild(bar);
       attachBarDrag(bar,it,pxPerDay);
       attachResizeHandle(bar.querySelector('.bar-handle.left'),it,'left',pxPerDay);
@@ -1235,7 +1235,7 @@ function renderGantt(){
       chk.addEventListener('click', e=>e.stopPropagation());
       chk.addEventListener('change', ()=>toggleMultiSel(it.id));
       label.appendChild(chk);
-      label.insertAdjacentHTML('beforeend', `<span class="phase-swatch" style="background:${r.phase.color}"></span><span class="name">◆ ${it.name}</span>`);
+      label.insertAdjacentHTML('beforeend', `<span class="phase-swatch" style="background:${mapEscSafe(r.phase.color)}"></span><span class="name">◆ ${mapEscSafe(it.name)}</span>`);
       if(it.parent){
         const ug=document.createElement('button'); ug.className='group-ungroup-btn'; ug.title='Remove from group'; ug.textContent='✕';
         ug.addEventListener('click', e=>{ e.stopPropagation(); removeFromGroup([it.id]); });
@@ -1556,8 +1556,8 @@ function openTransferPopover(e,x){
   const inC=x.manifest.filter(m=>m[2]==='in').reduce((a,b)=>a+b[1],0);
   const outC=x.manifest.filter(m=>m[2]==='out').reduce((a,b)=>a+b[1],0);
   pop.innerHTML=`<button class="close" id="popClose">✕</button><h4>${x.mode==='heli'?'✈ Helicopter':'⛴ Boat'} — ${fmt(x.day)}</h4>
-    <div class="dep-note" style="margin-bottom:6px;">${x.label}</div>
-    ${x.manifest.map(m=>`<div class="row"><span>${RES[m[0]]?RES[m[0]].name:m[0]}</span><span>${m[2]==='in'?'+':'−'}${m[1]}</span></div>`).join('')}
+    <div class="dep-note" style="margin-bottom:6px;">${mapEscSafe(x.label)}</div>
+    ${x.manifest.map(m=>`<div class="row"><span>${mapEscSafe(RES[m[0]]?RES[m[0]].name:m[0])}</span><span>${m[2]==='in'?'+':'−'}${mapEscSafe(m[1])}</span></div>`).join('')}
     <div class="row" style="border-top:1px solid var(--line); margin-top:6px; padding-top:6px; font-weight:700;"><span>Net</span><span>${inC-outC>=0?'+':''}${inC-outC}</span></div>
     <div style="display:flex; gap:6px; margin-top:10px;"><button class="btn ghost small" id="popEdit">Edit</button></div>`;
   const rect=e.target.getBoundingClientRect();
@@ -1634,8 +1634,8 @@ function renderShiftTable(){
   const wrap=byId('shiftTable'); wrap.innerHTML='';
   SHIFTS.forEach(s=>{
     const card=document.createElement('div'); card.className='shift-card';
-    card.innerHTML=`<span class="swatch"></span><span class="sname">${s.name}</span>
-      <input type="time" value="${s.start}" data-field="start"><span>–</span><input type="time" value="${s.end}" data-field="end">
+    card.innerHTML=`<span class="swatch"></span><span class="sname">${mapEscSafe(s.name)}</span>
+      <input type="time" value="${mapEscSafe(s.start)}" data-field="start"><span>–</span><input type="time" value="${mapEscSafe(s.end)}" data-field="end">
       ${s.locked?'':'<button class="del" title="Remove shift">✕</button>'}`;
     card.querySelectorAll('input[type=time]').forEach(inp=>{
       inp.onchange=()=>{ s[inp.dataset.field]=inp.value; persistConfig(); renderResourcesPanel(); showToast('✓ Shift hours updated.'); };
@@ -1657,8 +1657,8 @@ function appendHeatRow(rowsWrap, y, meta, days, rangeStart, rangeEnd, pxPerDay, 
   const row=document.createElement('div'); row.className='row resource-row'+(meta.unassigned?' unassigned':'');
   const label=document.createElement('div'); label.className='row-label';
   label.innerHTML=isTotal
-    ? `<span class="name" style="font-weight:700;">${meta.name}</span><span class="res-cap mono">cap</span>`
-    : `<span class="name">${meta.name}</span><span class="shift-pill">${meta.shift}</span><span class="res-cap mono">cap ${meta.cap}</span>`;
+    ? `<span class="name" style="font-weight:700;">${mapEscSafe(meta.name)}</span><span class="res-cap mono">cap</span>`
+    : `<span class="name">${mapEscSafe(meta.name)}</span><span class="shift-pill">${mapEscSafe(meta.shift)}</span><span class="res-cap mono">cap ${mapEscSafe(meta.cap)}</span>`;
   if(isTotal){
     const capInput=document.createElement('input'); capInput.type='number'; capInput.min='1'; capInput.value=meta.cap;
     capInput.className='mono'; capInput.style.cssText='width:46px; padding:2px 4px; font-size:11px; border:1px solid var(--line-strong); background:var(--bg); color:var(--ink); border-radius:5px;';
@@ -1858,8 +1858,8 @@ function renderNetwork(){
     const div=document.createElement('div'); div.className='net-node'+(crit?' critical':'');
     div.style.left=n.x+'px'; div.style.top=n.y+'px';
     const risk=(n.resources||[]).some(([rid])=>overDetail[rid] && overDetail[rid].some(([d])=>d>=n.start && d<n.end));
-    div.innerHTML=`<div class="swatch" style="background:${phase.color}"></div>
-      <div class="nname">${n.milestone?'◆ ':''}${n.name}</div>
+    div.innerHTML=`<div class="swatch" style="background:${mapEscSafe(phase.color)}"></div>
+      <div class="nname">${n.milestone?'◆ ':''}${mapEscSafe(n.name)}</div>
       <div class="nmeta"><span>${n.milestone?'Milestone':n.dur+'d'}</span><span class="float-tag ${crit?'crit':''}">${crit?'Critical':'Float '+n.float+'d'}</span></div>
       ${risk?'<div class="risk-icon" title="Resource conflict overlaps this task">!</div>':''}`;
     div.onclick=()=>openDrawer(n.id);
@@ -1876,7 +1876,7 @@ function renderDashboard(){
   const proj=project(); const content=byId('dashContent'); content.innerHTML='';
   const allLeaf=leafTasks(proj), leaf=allLeaf.filter(x=>!x.milestone), milestones=allLeaf.filter(x=>x.milestone);
   if(!allLeaf.length){
-    content.innerHTML=`<div class="empty-state" style="height:300px"><div class="icon">▦</div><h3>No schedule yet</h3><p>${proj.name} doesn't have a build-out yet — the dashboard builds itself from tasks once one exists.</p></div>`;
+    content.innerHTML=`<div class="empty-state" style="height:300px"><div class="icon">▦</div><h3>No schedule yet</h3><p>${mapEscSafe(proj.name)} doesn't have a build-out yet — the dashboard builds itself from tasks once one exists.</p></div>`;
     return;
   }
   const {start:rangeStart, end:rangeEnd}=rangeOf(proj);
@@ -1915,7 +1915,7 @@ function renderDashboard(){
     return {name:RES[rk].name, cap, vals};
   });
 
-  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const esc=mapEscSafe;
   const wrap=document.createElement('div'); wrap.className='dash-wrap';
 
   wrap.innerHTML=`
@@ -1948,7 +1948,7 @@ function renderDashboard(){
           <div class="dash-ptl">
             ${phaseStats.map(ps=>{
               const left=Math.max(0,(ps.roll.start-rangeStart)/span*100), width=Math.max((ps.roll.end-ps.roll.start)/span*100,1.5);
-              return `<div class="dash-ptl-row"><span class="dash-ptl-name">${esc(ps.phase.name)}</span><span class="dash-ptl-track"><span class="dash-ptl-bar" style="left:${left}%; width:${width}%; background:${ps.phase.color};" title="${esc(ps.phase.name)}: ${fmtShort(ps.roll.start)} – ${fmtShort(ps.roll.end-1)}"></span></span></div>`;
+              return `<div class="dash-ptl-row"><span class="dash-ptl-name">${esc(ps.phase.name)}</span><span class="dash-ptl-track"><span class="dash-ptl-bar" style="left:${left}%; width:${width}%; background:${mapEscSafe(ps.phase.color)};" title="${esc(ps.phase.name)}: ${fmtShort(ps.roll.start)} – ${fmtShort(ps.roll.end-1)}"></span></span></div>`;
             }).join('')}
           </div>
         </div>
@@ -1956,9 +1956,9 @@ function renderDashboard(){
           <h2 class="dash-section-title">Phase progress</h2>
           ${phaseStats.map(ps=>`
             <div class="dash-phase-row">
-              <span class="dash-swatch" style="background:${ps.phase.color}"></span>
+              <span class="dash-swatch" style="background:${mapEscSafe(ps.phase.color)}"></span>
               <span class="dash-name">${esc(ps.phase.name)}</span>
-              <span class="dash-track"><span class="dash-fill" style="width:${ps.pct}%; background:${ps.phase.color}"></span></span>
+              <span class="dash-track"><span class="dash-fill" style="width:${ps.pct}%; background:${mapEscSafe(ps.phase.color)}"></span></span>
               <span class="dash-pct mono">${ps.pct}%</span>
               ${ps.crits.length?`<span class="dash-flag dash-flag-critical" title="${esc(ps.crits.map(t=>t.name).join(', '))}">${ps.crits.length} flagged ⓘ</span>`:''}
               ${ps.holds.length?`<span class="dash-flag dash-flag-hold" title="${esc(ps.holds.map(t=>t.name).join(', '))}">${ps.holds.length} hold ⓘ</span>`:''}
@@ -1981,7 +1981,7 @@ function renderDashboard(){
           <h2 class="dash-section-title">Resource utilization over time (vs. capacity, ${NBUCKETS} windows across the schedule)</h2>
           <div class="dash-note">A single peak number hides <em>when</em> — this breaks the same headcount data out per resource, so a peak next to an empty stretch reads differently than one held for weeks.</div>
           ${resBuckets.length?resBuckets.map(rb=>`
-            <div class="dash-heat-row"><span class="dash-name">${esc(rb.name)} <span class="dash-cap">cap ${rb.cap}</span></span><span class="dash-heat-strip" data-vals="${rb.vals.join(',')}"></span></div>
+            <div class="dash-heat-row"><span class="dash-name">${esc(rb.name)} <span class="dash-cap">cap ${mapEscSafe(rb.cap)}</span></span><span class="dash-heat-strip" data-vals="${rb.vals.join(',')}"></span></div>
           `).join(''):'<div class="dash-note">No resources assigned to any task yet.</div>'}
           <div class="dash-heat-scale">
             <span><span class="dash-hs-sw" style="background:color-mix(in srgb, var(--accent) 25%, var(--surface-3));"></span>Low</span>
@@ -1998,7 +1998,7 @@ function renderDashboard(){
         </div>
         <div class="dash-card">
           <h2 class="dash-section-title">Flagged &amp; at risk</h2>
-          ${riskTasks.length?riskTasks.map(t=>`<div class="dash-risk-item"><span class="dash-dot dash-dot-${t.status}"></span><div><div class="dash-name">${esc(t.name)}</div><div class="dash-why">${esc(t.notes||statusLabel(t.status))}</div></div></div>`).join(''):'<div class="dash-note">Nothing flagged right now.</div>'}
+          ${riskTasks.length?riskTasks.map(t=>`<div class="dash-risk-item"><span class="dash-dot dash-dot-${mapEscSafe(t.status)}"></span><div><div class="dash-name">${esc(t.name)}</div><div class="dash-why">${esc(t.notes||statusLabel(t.status))}</div></div></div>`).join(''):'<div class="dash-note">Nothing flagged right now.</div>'}
         </div>
       </div>
     </div>`;
@@ -2016,7 +2016,7 @@ function renderDashboard(){
   const xferMarkers=(proj.transfers||[]).map(x=>{
     const cx=xOf(x.day);
     const shape=x.mode==='heli' ? `<path d="M0,0 L6,10 L-6,10 Z" fill="var(--info)"/>` : `<circle r="4.5" fill="var(--info)"/>`;
-    return `<g transform="translate(${cx.toFixed(1)},${axisY})">${shape}<title>${esc(fmt(x.day))} — ${esc(x.label)} (${x.mode})</title></g>`;
+    return `<g transform="translate(${cx.toFixed(1)},${axisY})">${shape}<title>${esc(fmt(x.day))} — ${esc(x.label)} (${mapEscSafe(x.mode)})</title></g>`;
   }).join('');
   const svgEl=document.createElement('div'); svgEl.className='dash-chart-wrap';
   svgEl.innerHTML=`<svg viewBox="0 0 ${W} ${H+10}" width="100%" height="${H}" style="overflow:visible;">
@@ -2114,7 +2114,7 @@ function renderResPick(container, pendingArr){
   Object.entries(RES).forEach(([rk,r])=>{
     const existing=pendingArr.find(p=>p[0]===rk);
     const wrap=document.createElement('label');
-    wrap.innerHTML=`<input type="checkbox" ${existing?'checked':''}><span>${r.name}</span><input type="number" class="cnt" min="1" value="${existing?existing[1]:1}" ${existing?'':'style="display:none"'}>`;
+    wrap.innerHTML=`<input type="checkbox" ${existing?'checked':''}><span>${mapEscSafe(r.name)}</span><input type="number" class="cnt" min="1" value="${mapEscSafe(existing?existing[1]:1)}" ${existing?'':'style="display:none"'}>`;
     container.appendChild(wrap);
     const cb=wrap.querySelector('input[type=checkbox]'), cnt=wrap.querySelector('.cnt');
     cb.onchange=()=>{
@@ -2130,7 +2130,7 @@ function renderPredChips(proj, it){
   state.pendingPreds.forEach(pid=>{
     const p=proj.tasks.find(x=>x.id===pid); if(!p) return;
     const chip=document.createElement('span'); chip.className='res-chip';
-    chip.innerHTML=`${p.name}<span class="x">✕</span>`;
+    chip.innerHTML=`${mapEscSafe(p.name)}<span class="x">✕</span>`;
     chip.querySelector('.x').onclick=()=>{ state.pendingPreds=state.pendingPreds.filter(x=>x!==pid); renderPredChips(proj,it); };
     chipRow.appendChild(chip);
   });
@@ -2150,8 +2150,8 @@ function renderPredChips(proj, it){
     // further down the schedule, which is the opposite of what a "full list" request wants.
     matches=matches.slice().sort((a,b)=>Math.abs(a.end-it.start)-Math.abs(b.end-it.start));
     results.innerHTML = matches.length
-      ? matches.map(x=>`<div class="th-item" data-id="${x.id}"><span class="th-name">${x.name}</span><span class="th-date">${fmtShort(x.end-1)}</span></div>`).join('')
-      : `<div class="th-empty">No matching tasks${q?` for "${q}"`:''}</div>`;
+      ? matches.map(x=>`<div class="th-item" data-id="${mapEscSafe(x.id)}"><span class="th-name">${mapEscSafe(x.name)}</span><span class="th-date">${fmtShort(x.end-1)}</span></div>`).join('')
+      : `<div class="th-empty">No matching tasks${q?` for "${mapEscSafe(q)}"`:''}</div>`;
     results.querySelectorAll('.th-item').forEach(el=>{
       el.onclick=()=>{
         const pid=el.dataset.id;
@@ -2258,7 +2258,7 @@ function openDrawer(id){
   renderPredChips(proj, it);
   byId('dNotes').value=it.notes||'';
   const hist=it.history||[];
-  byId('dHistory').innerHTML=hist.length? hist.map(h=>`<div class="history-item"><span class="date mono">${h.date}</span> — ${h.text}</div>`).join('') : '<div class="history-item">No changes recorded yet.</div>';
+  byId('dHistory').innerHTML=hist.length? hist.map(h=>`<div class="history-item"><span class="date mono">${mapEscSafe(h.date)}</span> — ${mapEscSafe(h.text)}</div>`).join('') : '<div class="history-item">No changes recorded yet.</div>';
   resetDeleteBtn();
   byId('scrim').classList.add('open'); byId('drawer').classList.add('open');
 }
@@ -2304,7 +2304,7 @@ function openTaskModal({milestone, phase}){
   byId('taskModalTitle').textContent=milestone?'New milestone':'New task';
   byId('ntName').value='';
   byId('ntIsMilestone').checked=!!milestone;
-  const phaseSel=byId('ntPhase'); phaseSel.innerHTML=PHASES.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  const phaseSel=byId('ntPhase'); phaseSel.innerHTML=PHASES.map(p=>`<option value="${mapEscSafe(p.id)}">${mapEscSafe(p.name)}</option>`).join('');
   if(phase) phaseSel.value=phase;
   byId('ntStart').value=iso(TODAY); byId('ntEnd').value=iso(TODAY+2);
   toggleMsFields();

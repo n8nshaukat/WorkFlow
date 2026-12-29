@@ -99,7 +99,7 @@ function renderReviewTable(){
     endInp.onchange=()=>{ row.end=D(endInp.value)+1; if(row.end<=row.start) row.end=row.start+1; };
     if(row.isGroup){ startInp.disabled=true; endInp.disabled=true; startInp.title=endInp.title='Group (summary) — dates are calculated from its tasks'; nameInp.style.fontWeight='700'; }
     const phaseSel=document.createElement('select'); phaseSel.className='iphase';
-    phaseSel.innerHTML=PHASES.map(p=>`<option value="${p.id}"${p.id===row.phaseId?' selected':''}>${p.name}</option>`).join('');
+    phaseSel.innerHTML=PHASES.map(p=>`<option value="${mapEscSafe(p.id)}"${p.id===row.phaseId?' selected':''}>${mapEscSafe(p.name)}</option>`).join('');
     phaseSel.onchange=()=>{ row.phaseId=phaseSel.value; };
     const warn=document.createElement('span'); warn.className='row-warn';
     if(row.flags && row.flags.length){ warn.textContent='⚠'; warn.title=row.flags.join('\n'); el.classList.add('flagged'); }
@@ -231,7 +231,7 @@ byId('importJsonFile').addEventListener('change', e=>{
       const obj=JSON.parse(reader.result);
       if(!obj || !Array.isArray(obj.projects)) throw new Error('not a WorkFlow export');
       pendingJsonObj=obj;
-      byId('importJsonSummaryList').innerHTML=summarizeJsonImport(obj).map(l=>`<div class="dep-note">${l}</div>`).join('');
+      byId('importJsonSummaryList').innerHTML=summarizeJsonImport(obj).map(l=>`<div class="dep-note">${mapEscSafe(l)}</div>`).join('');
       byId('importJsonSummary').style.display='block';
       byId('importConfirm').disabled=false;
       byId('importCountHint').textContent='Review the changes above, then click Import to confirm.';
@@ -392,7 +392,7 @@ function renderResMatchTable(){
     const label=document.createElement('span'); label.className='res-match-name'; label.textContent=res.name;
     const sel=document.createElement('select');
     sel.innerHTML='<option value="new">+ Create new resource</option>'
-      + Object.entries(RES).map(([k,r])=>`<option value="${k}">Match to "${r.name}"</option>`).join('');
+      + Object.entries(RES).map(([k,r])=>`<option value="${mapEscSafe(k)}">Match to "${mapEscSafe(r.name)}"</option>`).join('');
     sel.value = res.action==='existing' ? res.key : 'new';
     sel.onchange=()=>{
       res._reviewed=true;
